@@ -1,0 +1,418 @@
+import React, { useState } from 'react';
+import { Search, Plus, Edit2, Trash2, Filter, Package, AlertCircle, X, Check, FileText } from 'lucide-react';
+
+// Data awal inventaris
+const dataAwal = [
+  { kode: "IT001", nama: "Komputer Desktop", jumlah: 25, kondisi: "Baik", lokasi: "Lab Komputer", kategori: "IT" },
+  { kode: "IT002", nama: "Laptop", jumlah: 10, kondisi: "Baik", lokasi: "Ruang Guru", kategori: "IT" },
+  { kode: "IT003", nama: "Printer", jumlah: 8, kondisi: "Baik", lokasi: "Ruang TU", kategori: "IT" },
+  { kode: "IT004", nama: "LCD Proyektor", jumlah: 15, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "IT" },
+  { kode: "IT005", nama: "Speaker Aktif", jumlah: 12, kondisi: "Rusak Ringan", lokasi: "Aula", kategori: "IT" },
+  { kode: "IT006", nama: "Kamera DSLR", jumlah: 3, kondisi: "Baik", lokasi: "Ruang Multimedia", kategori: "IT" },
+  { kode: "IT007", nama: "Kabel HDMI", jumlah: 20, kondisi: "Baik", lokasi: "Gudang", kategori: "IT" },
+  { kode: "IT008", nama: "Televisi LED", jumlah: 5, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "IT" },
+  { kode: "FK001", nama: "Meja Siswa", jumlah: 150, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK002", nama: "Kursi Siswa", jumlah: 150, kondisi: "Rusak Ringan", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK003", nama: "Meja Guru", jumlah: 30, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK004", nama: "Kursi Guru", jumlah: 30, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK005", nama: "Papan Tulis", jumlah: 25, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK006", nama: "Lemari Buku", jumlah: 20, kondisi: "Baik", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+  { kode: "FK007", nama: "Jam Dinding", jumlah: 30, kondisi: "Rusak Ringan", lokasi: "Ruang Kelas", kategori: "Furnitur" },
+];
+
+export default function AplikasiInventaris() {
+  const [inventaris, setInventaris] = useState(dataAwal);
+  const [pencarian, setPencarian] = useState('');
+  const [filterKondisi, setFilterKondisi] = useState('Semua');
+  const [filterLokasi, setFilterLokasi] = useState('Semua');
+  const [tampilkanForm, setTampilkanForm] = useState(false);
+  const [formData, setFormData] = useState({
+    kode: '',
+    nama: '',
+    jumlah: '',
+    kondisi: 'Baik',
+    lokasi: '',
+    kategori: 'IT'
+  });
+  const [editMode, setEditMode] = useState(false);
+  const [notifikasi, setNotifikasi] = useState({ tampil: false, pesan: '', tipe: '' });
+
+  // Filter data
+  const dataFilter = inventaris.filter(item => {
+    const sesuaiPencarian = item.nama.toLowerCase().includes(pencarian.toLowerCase()) ||
+                            item.kode.toLowerCase().includes(pencarian.toLowerCase());
+    const sesuaiKondisi = filterKondisi === 'Semua' || item.kondisi === filterKondisi;
+    const sesuaiLokasi = filterLokasi === 'Semua' || item.lokasi === filterLokasi;
+    return sesuaiPencarian && sesuaiKondisi && sesuaiLokasi;
+  });
+
+  // Dapatkan lokasi unik
+  const lokasiUnik = ['Semua', ...new Set(inventaris.map(item => item.lokasi))];
+
+  // Statistik
+  const totalBarang = inventaris.reduce((sum, item) => sum + parseInt(item.jumlah), 0);
+  const barangBaik = inventaris.filter(item => item.kondisi === 'Baik').length;
+  const barangRusak = inventaris.filter(item => item.kondisi !== 'Baik').length;
+  const totalJenis = inventaris.length;
+
+  // Tampilkan notifikasi
+  const tampilkanNotifikasi = (pesan, tipe) => {
+    setNotifikasi({ tampil: true, pesan, tipe });
+    setTimeout(() => {
+      setNotifikasi({ tampil: false, pesan: '', tipe: '' });
+    }, 3000);
+  };
+
+  // Handle form submit
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    
+    if (!formData.kode || !formData.nama || !formData.jumlah || !formData.lokasi) {
+      tampilkanNotifikasi('Mohon lengkapi semua field!', 'error');
+      return;
+    }
+
+    if (editMode) {
+      setInventaris(inventaris.map(item => 
+        item.kode === formData.kode ? formData : item
+      ));
+      tampilkanNotifikasi('Barang berhasil diupdate!', 'success');
+    } else {
+      const kodeSudahAda = inventaris.some(item => item.kode === formData.kode);
+      if (kodeSudahAda) {
+        tampilkanNotifikasi('Kode barang sudah ada!', 'error');
+        return;
+      }
+      setInventaris([...inventaris, formData]);
+      tampilkanNotifikasi('Barang berhasil ditambahkan!', 'success');
+    }
+    resetForm();
+  };
+
+  const resetForm = () => {
+    setFormData({
+      kode: '',
+      nama: '',
+      jumlah: '',
+      kondisi: 'Baik',
+      lokasi: '',
+      kategori: 'IT'
+    });
+    setTampilkanForm(false);
+    setEditMode(false);
+  };
+
+  const handleEdit = (item) => {
+    setFormData(item);
+    setEditMode(true);
+    setTampilkanForm(true);
+  };
+
+  const handleDelete = (kode) => {
+    if (window.confirm('Yakin ingin menghapus barang ini?')) {
+      setInventaris(inventaris.filter(item => item.kode !== kode));
+      tampilkanNotifikasi('Barang berhasil dihapus!', 'success');
+    }
+  };
+
+  const getKondisiBadge = (kondisi) => {
+    const colors = {
+      'Baik': 'bg-green-500 text-white',
+      'Rusak Ringan': 'bg-yellow-500 text-white',
+      'Rusak Berat': 'bg-red-500 text-white'
+    };
+    return colors[kondisi] || 'bg-gray-500 text-white';
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
+      {/* Notifikasi */}
+      {notifikasi.tampil && (
+        <div className={`fixed top-4 right-4 z-50 px-6 py-3 rounded-lg shadow-lg flex items-center gap-2 ${
+          notifikasi.tipe === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
+        }`}>
+          {notifikasi.tipe === 'success' ? <Check size={20} /> : <AlertCircle size={20} />}
+          {notifikasi.pesan}
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-6">
+          <div className="flex items-center gap-3">
+            <Package size={32} />
+            <div>
+              <h1 className="text-3xl font-bold">Sistem Inventaris Sekolah</h1>
+              <p className="text-blue-100 text-sm">Kelola inventaris sekolah dengan mudah</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 py-6">
+        {/* Statistik */}
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Total Barang</p>
+                <p className="text-3xl font-bold text-blue-600">{totalBarang}</p>
+              </div>
+              <Package className="text-blue-600" size={40} />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Jenis Barang</p>
+                <p className="text-3xl font-bold text-indigo-600">{totalJenis}</p>
+              </div>
+              <FileText className="text-indigo-600" size={40} />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Kondisi Baik</p>
+                <p className="text-3xl font-bold text-green-600">{barangBaik}</p>
+              </div>
+              <Check className="text-green-600" size={40} />
+            </div>
+          </div>
+          
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-gray-500 text-sm">Perlu Perbaikan</p>
+                <p className="text-3xl font-bold text-red-600">{barangRusak}</p>
+              </div>
+              <AlertCircle className="text-red-600" size={40} />
+            </div>
+          </div>
+        </div>
+
+        {/* Filter & Search */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="md:col-span-2">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                <input
+                  type="text"
+                  placeholder="Cari berdasarkan nama atau kode..."
+                  value={pencarian}
+                  onChange={(e) => setPencarian(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+            
+            <div>
+              <select
+                value={filterKondisi}
+                onChange={(e) => setFilterKondisi(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="Semua">Semua Kondisi</option>
+                <option value="Baik">Baik</option>
+                <option value="Rusak Ringan">Rusak Ringan</option>
+                <option value="Rusak Berat">Rusak Berat</option>
+              </select>
+            </div>
+            
+            <div>
+              <select
+                value={filterLokasi}
+                onChange={(e) => setFilterLokasi(e.target.value)}
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                {lokasiUnik.map(lok => (
+                  <option key={lok} value={lok}>{lok}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          
+          <div className="mt-4">
+            <button
+              onClick={() => setTampilkanForm(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg flex items-center gap-2 transition"
+            >
+              <Plus size={20} />
+              Tambah Barang
+            </button>
+          </div>
+        </div>
+
+        {/* Tabel Inventaris */}
+        <div className="bg-white rounded-lg shadow overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-gray-50 border-b">
+                <tr>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kode</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Barang</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kondisi</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Lokasi</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Kategori</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {dataFilter.map((item) => (
+                  <tr key={item.kode} className="hover:bg-gray-50">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{item.kode}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.nama}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.jumlah}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getKondisiBadge(item.kondisi)}`}>
+                        {item.kondisi}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.lokasi}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{item.kategori}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => handleEdit(item)}
+                          className="text-blue-600 hover:text-blue-800"
+                        >
+                          <Edit2 size={18} />
+                        </button>
+                        <button
+                          onClick={() => handleDelete(item.kode)}
+                          className="text-red-600 hover:text-red-800"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          
+          {dataFilter.length === 0 && (
+            <div className="text-center py-12">
+              <Package className="mx-auto text-gray-400 mb-4" size={48} />
+              <p className="text-gray-500">Tidak ada data yang ditemukan</p>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modal Form */}
+      {tampilkanForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40 p-4">
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full">
+            <div className="flex items-center justify-between p-6 border-b">
+              <h2 className="text-xl font-bold text-gray-900">
+                {editMode ? 'Edit Barang' : 'Tambah Barang Baru'}
+              </h2>
+              <button onClick={resetForm} className="text-gray-400 hover:text-gray-600">
+                <X size={24} />
+              </button>
+            </div>
+            
+            <form onSubmit={handleSubmit} className="p-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Kode Barang</label>
+                  <input
+                    type="text"
+                    value={formData.kode}
+                    onChange={(e) => setFormData({...formData, kode: e.target.value.toUpperCase()})}
+                    disabled={editMode}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100"
+                    placeholder="Contoh: IT001"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Nama Barang</label>
+                  <input
+                    type="text"
+                    value={formData.nama}
+                    onChange={(e) => setFormData({...formData, nama: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Contoh: Laptop"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Jumlah</label>
+                  <input
+                    type="number"
+                    value={formData.jumlah}
+                    onChange={(e) => setFormData({...formData, jumlah: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="0"
+                    min="0"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Kondisi</label>
+                  <select
+                    value={formData.kondisi}
+                    onChange={(e) => setFormData({...formData, kondisi: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="Baik">Baik</option>
+                    <option value="Rusak Ringan">Rusak Ringan</option>
+                    <option value="Rusak Berat">Rusak Berat</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi</label>
+                  <input
+                    type="text"
+                    value={formData.lokasi}
+                    onChange={(e) => setFormData({...formData, lokasi: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="Contoh: Lab Komputer"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Kategori</label>
+                  <select
+                    value={formData.kategori}
+                    onChange={(e) => setFormData({...formData, kategori: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    <option value="IT">IT</option>
+                    <option value="Furnitur">Furnitur</option>
+                    <option value="Elektronik">Elektronik</option>
+                    <option value="Kantor">Kantor</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="submit"
+                  className="flex-1 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition"
+                >
+                  {editMode ? 'Update' : 'Simpan'}
+                </button>
+                <button
+                  type="button"
+                  onClick={resetForm}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium transition"
+                >
+                  Batal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
